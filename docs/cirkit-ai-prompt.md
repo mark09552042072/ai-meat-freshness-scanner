@@ -1,20 +1,23 @@
 # Cirkit AI circuit-diagram prompt
 
-Copy and paste this prompt into Cirkit AI to generate a wiring diagram for the Arduino monitor.
+Copy and paste this prompt into Cirkit AI. It asks for the baseline build and shows optional sensors as clearly marked variants.
 
 ```text
-Create a clear, beginner-friendly wiring diagram for this prototype using an Arduino Uno R3, a 128x64 SSD1306 I2C OLED module (address 0x3C), a DHT22 temperature/humidity sensor, an MQ-135 gas sensor module with analog output, and two momentary push buttons.
+Create a clear, beginner-friendly wiring diagram for an Arduino Uno R3 meat-monitoring prototype. Use these baseline parts: Arduino Uno R3, SSD1306 128x64 I2C OLED module (address 0x3C), DHT22 temperature/humidity sensor, MQ-137 ammonia gas sensor module with analog output, MQ-135 air-quality gas sensor module with analog output, and two momentary push buttons. Also show the optional MQ-4 methane module and optional TCS34725 RGB color sensor as dashed/optional additions. Show the BME280 as an alternative to the DHT22, not as an additional climate sensor.
 
-Show these exact connections and label every wire:
-- Arduino Uno 5V -> OLED VCC, DHT22 VCC, and MQ-135 module VCC. Follow the MQ-135 module's power requirements; do not connect its heater or analog output directly to a 3.3V-only input.
-- Arduino Uno GND -> OLED GND, DHT22 GND, MQ-135 GND, and one terminal of each push button. Show one shared common ground.
-- OLED SDA -> Arduino A4 (SDA); OLED SCL -> Arduino A5 (SCL).
-- DHT22 DATA -> Arduino D2. If drawing a bare DHT22 rather than a breakout module, add a 10 kOhm pull-up resistor from DATA to 5V. Mark this resistor as unnecessary when the sensor breakout already includes a pull-up.
-- MQ-135 analog AO -> Arduino A0. Leave digital DO unconnected.
-- Next button's other terminal -> Arduino D3.
-- Previous button's other terminal -> Arduino D4. The firmware configures D3 and D4 as INPUT_PULLUP, so each button connects its input pin to GND when pressed; do not add external pull-up resistors.
+Show and label these connections:
+- OLED SDA -> Uno A4/SDA; OLED SCL -> Uno A5/SCL.
+- DHT22 DATA -> D2. For a bare DHT22, add a 10 kOhm pull-up from DATA to 5V; omit it if the breakout already includes a pull-up.
+- Alternative BME280: connect VIN/VCC to the module's supported supply, GND to common GND, SDA to A4, and SCL to A5. It shares the I2C bus with the OLED. Do not connect the DHT22 at the same time when using the BME280 firmware option.
+- MQ-137 analog AO -> A0.
+- MQ-135 analog AO -> A1.
+- Optional MQ-4 analog AO -> A2.
+- For each installed gas-sensor module, connect its power and ground according to that exact module's documentation. Show a separate regulated supply if needed for the combined heater current, with supply ground connected to Arduino GND. Keep each AO signal within the Uno analog-input range (0-5V); do not connect 5V outputs to 3.3V-only boards. Leave digital DO pins unconnected.
+- Optional TCS34725: VIN/VCC to its supported supply, GND to common GND, SDA to A4 and SCL to A5. It shares the I2C bus with the OLED (and BME280 if used). Show this as an optional branch.
+- Next button between D3 and GND; previous button between D4 and GND. The firmware uses INPUT_PULLUP, so do not add external pull-up resistors for the buttons.
+- Connect all grounds together. USB from the Uno to a computer is optional for serial JSON output; there is no direct wireless connection to the browser.
 
-Use the Arduino Uno R3 pin names, distinguish 5V, GND, analog, and I2C wiring with a simple color legend, and keep the drawing uncluttered. Include a small note that MQ-135 is an uncalibrated broad-gas sensor: do not label its raw ADC output as ppm or present this prototype as a food-safety test. Do not invent extra components, pins, or wireless connections. The Arduino sends JSON to a computer over USB serial; show USB only as an optional connection to a computer, not as a direct wireless browser link.
+Use a color legend and avoid crossing wires where possible. Clearly distinguish the baseline DHT22 build from the BME280 alternative and optional MQ-4/TCS34725 additions. Do not invent extra pins or imply that the gas readings are ppm. Add a visible note: all gas values are uncalibrated raw ADC readings, the sensors are not selective food-spoilage tests, and this prototype cannot determine whether meat is safe to eat. Check each breakout-board pin labels and voltage requirements rather than assuming all modules use identical wiring.
 ```
 
-Check the generated drawing against the actual board and sensor breakout labels before wiring. Some OLED modules use different I2C addresses, but that does not change their SDA/SCL wiring.
+Verify the generated drawing against the exact breakout boards before wiring. MQ sensor heater current can be substantial; do not assume an Uno USB port can safely supply multiple modules.
