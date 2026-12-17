@@ -12,45 +12,47 @@ The project has three parts:
 2. **SSD1306 OLED** shows a monitoring summary and a safety notice.
 3. **Browser app** sends a JSON reading to Gemini, OpenAI, or Claude and displays its structured response.
 
+The firmware emits telemetry over USB serial. Copy a JSON line into the browser app manually; the sketch does not connect directly to a phone or the internet.
+
 ## Hardware
 
 | Part | Arduino connection |
 | --- | --- |
 | DHT22 temperature/humidity sensor | DATA to D2, VCC to 5 V, GND to GND |
-| MQ-135 gas sensor | A0, VCC to 5 V, GND to GND |
-| SSD1306 128x64 I2C OLED | SDA/SCL; default address `0x3C` |
+| MQ-135 gas sensor module | Analog AO to A0, VCC and GND per module requirements |
+| SSD1306 128x64 I2C OLED | SDA to A4, SCL to A5; default address `0x3C` |
 | Next button | D3 to GND, using `INPUT_PULLUP` |
 | Previous button | D4 to GND, using `INPUT_PULLUP` |
 
-For breadboard wiring, add a 10 kOhm pull-up between the DHT22 DATA pin and 5 V if your breakout board does not already provide one. Use a suitable MQ-135 supply and warm-up arrangement according to its breakout-board documentation.
+Use a common ground. For a bare DHT22, add a 10 kOhm pull-up between DATA and 5 V unless the sensor board already includes one. Follow the MQ-135 module's supply and warm-up requirements; do not connect a 5 V analog output to a 3.3 V-only input.
 
-## Arduino setup
+## Arduino firmware
+
+The Arduino sketch is [`firmware/meat_freshness_monitor/meat_freshness_monitor.ino`](firmware/meat_freshness_monitor/meat_freshness_monitor.ino).
 
 1. Install these Arduino IDE libraries:
    - Adafruit SSD1306
    - Adafruit GFX
    - DHT sensor library
    - Adafruit Unified Sensor
-2. Add the provided sketch to an Arduino Uno or Nano sketchbook.
-3. Confirm the OLED I2C address, commonly `0x3C`.
-4. Select the correct board and serial port.
-5. Upload the sketch.
-6. Open Serial Monitor at **115200 baud**.
+2. Open the sketch in Arduino IDE. Select an Arduino Uno or Nano and the correct serial port.
+3. Confirm the OLED I2C address, commonly `0x3C`, and check the wiring above.
+4. Upload the sketch.
+5. Open Serial Monitor at **115200 baud**. The sketch emits one JSON line every five seconds.
 
-The sketch sends a JSON object every five seconds:
+The sketch refreshes the sensors every two seconds and provides two OLED screens. Either button advances to the next screen. One screen displays sensor readings; the other reminds users that the prototype cannot determine if meat is safe to eat.
+
+Example serial output:
 
 ```json
-{
-  "meat": "Chicken",
-  "gas_ppm": null,
-  "gas_raw": 195,
-  "temp_c": 26.5,
-  "humidity": 76,
-  "sensor_flag": "MONITOR_ONLY"
-}
+{"meat":"Chicken","gas_ppm":null,"gas_raw":195,"temp_c":26.5,"humidity":76.0,"sensor_flag":"MONITOR_ONLY"}
 ```
 
-The OLED cycles through monitoring information and a safety notice every time the Next or Previous button is pressed.
+`gas_raw` is the MQ-135 analog-to-digital converter value, usually 0-1023 on Uno/Nano. `gas_ppm` is always `null` because the sketch does not calibrate the sensor. If the DHT22 read fails, temperature/humidity are `null` and `sensor_flag` is `DHT_ERROR`.
+
+## Circuit diagram prompt
+
+Use the prompt in [`docs/cirkit-ai-prompt.md`](docs/cirkit-ai-prompt.md) to generate a diagram in Cirkit AI. It specifies the firmware pinout, shared ground, DHT22 pull-up caveat, and MQ-135 limitations. Verify the generated drawing against your exact modules before wiring.
 
 ## Browser app setup
 
@@ -64,7 +66,7 @@ The OLED cycles through monitoring information and a safety notice every time th
 3. Visit `http://localhost:8000`.
 4. Choose Gemini, OpenAI, or Claude.
 5. Enter an API key for the selected provider.
-6. Paste an Arduino JSON reading.
+6. Copy a JSON line from Arduino Serial Monitor into the app's input field.
 7. Select **Analyze Meat Freshness**.
 
 The API key is held only in the browser page's memory and is not written to localStorage or GitHub. Reopening or refreshing the page removes it.
@@ -108,11 +110,10 @@ DHT22 + MQ-135
       v
 Arduino reads ADC, temperature, and humidity
       |
-      v
-OLED shows live status
+      +----> OLED displays readings and a monitoring-only warning
       |
       v
-Serial JSON is copied or parsed into the browser
+USB serial emits JSON -> user pastes JSON into the browser
       |
       v
 Gemini / OpenAI / Claude receives the reading
@@ -123,16 +124,16 @@ Browser parses and displays JSON
 
 ## Validating the prototype
 
-1. With the Arduino disconnected from a serial application, verify the OLED is readable.
-2. Open Serial Monitor and confirm valid JSON is emitted.
-3. Test sensor-error behavior by disconnecting DHT22 briefly: temperature and humidity should report `null`.
+1. Verify the OLED is readable after upload.
+2. Open Serial Monitor at 115200 baud and confirm valid JSON appears every five seconds.
+3. Briefly disconnect the DHT22 DATA wire: temperature and humidity should become `null`, and `sensor_flag` should show `DHT_ERROR`.
 4. In the browser, test each provider with a known JSON value.
 5. Test malformed JSON and missing API keys; both should produce visible errors.
-6. Keep `gas_ppm` as `null` until the MQ-135 has been characterized and calibrated for the target environment.
+6. Keep `gas_ppm` as `null` unless the MQ-135 has been characterized and calibrated for the target environment.
 
 ## Sensor limitations
 
-The MQ-135 measures a broad set of oxidizing/reducing gases and ambient air quality. Its ADC reading varies with:
+The MQ-135 measures a broad set of gases and ambient air quality. Its ADC reading varies with:
 
 - Sensor warm-up and age
 - Ambient humidity and temperature
@@ -141,7 +142,7 @@ The MQ-135 measures a broad set of oxidizing/reducing gases and ambient air qual
 - Reference-gas concentration
 - Sensor manufacturing differences
 
-The included sketch reports `gas_raw`, not calibrated `gas_ppm`. Converting the ADC value to ppm requires controlled calibration and is not sufficient to identify edible versus spoiled meat. Smell can also be unreliable, and an apparently normal sensor result does not override evidence of unsafe storage or food-handling practice.
+The firmware reports `gas_raw`, not calibrated `gas_ppm`. Converting the ADC value to ppm requires controlled calibration and is not sufficient to identify edible versus spoiled meat. Smell can also be unreliable, and an apparently normal sensor result does not override evidence of unsafe storage or food-handling practice.
 
 ## Security notes
 
