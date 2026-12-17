@@ -1,7 +1,6 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include <DHT.h>
 
 // Set to 1 to use a BME280 instead of the DHT22.
 #define USE_BME280 0
