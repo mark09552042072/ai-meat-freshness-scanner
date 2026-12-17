@@ -101,7 +101,7 @@ void drawMonitoringPage() {
   display.println(MEAT_TYPE);
   display.print(F("MQ-135 raw: "));
   display.println(gasRaw);
-  display.print(F("Temperature: "));
+  display.print(F("Temp: "));
   if (isnan(temperatureC)) {
     display.println(F("sensor error"));
   } else {
@@ -126,7 +126,6 @@ void drawSafetyPage() {
   display.println(F("Not a food-safety test."));
   display.println(F("Sensors cannot prove"));
   display.println(F("meat is safe to eat."));
-  display.println();
   display.println(F("Follow food-safety"));
   display.println(F("guidance; when unsure,"));
   display.println(F("discard the food."));
