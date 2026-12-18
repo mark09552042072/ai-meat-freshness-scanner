@@ -1,69 +1,56 @@
-# Multi-AI Meat Freshness Monitor
+# Smart Meat Monitor
 
-A competition prototype for exploring meat-monitoring sensor data with a touchscreen and a selectable AI provider. Deliverables: source repository, digital circuit diagram, and a short live demo.
+A competition demo for exploring meat-monitoring sensor data with a touchscreen, optional photo, and Gemini, OpenAI (ChatGPT), or Claude. Deliverables: repository, digital circuit diagram, and a short demonstration.
 
-> **Safety notice:** This is an experimental monitoring demo, not a food-safety instrument. It cannot determine whether meat is safe to eat. Do not consume or discard food based solely on a sensor reading or AI response; follow established food-safety guidance.
+> **Safety notice:** This is an experimental student prototype, not a food-safety test. Sensors, photos, and AI responses cannot determine whether meat is safe to eat. Follow official food-handling guidance; never rely on this project to decide whether to eat food.
 
-## Competition demo overview
+## Demo app
 
-The ESP32 touchscreen lets the presenter choose Chicken, Beef, Pork, or Fish and select Gemini, OpenAI, or Claude. It reads the sensors, sends their values over HTTPS to a small serverless endpoint, and displays the model's explanation. The endpoint keeps provider API keys server-side. The UI always labels the result **MONITOR ONLY**; the AI is not asked to certify food as safe or spoiled.
+The responsive single-file app is [`index.html`](index.html). It supports:
 
-A quick presentation checklist and 60-second run-through are in [`docs/competition-demo.md`](docs/competition-demo.md).
+- Offline demo mode with simulated readings (no API calls or credentials needed).
+- Pasting JSON from the Arduino firmware.
+- Selecting one provider or asking all configured providers in parallel for a comparison.
+- Optional photo capture/upload. The browser resizes the photo to at most 1024 pixels and sends it only to the selected provider(s) through the backend. Offline demo mode does not send it anywhere.
+- Safe rendering of AI text; model output is shown as **MONITOR ONLY**, never as a food-safety verdict.
 
-## Sensor choice and limitations
+The local demo is a UI preview, not an AI result. For live calls, deploy this repo to **Cloudflare Pages** so its `functions/api/analyze.js` endpoint runs. GitHub Pages serves only static files and will not run that API function.
 
-These sensors are enough for a demonstrator that logs experimental signals, **not enough to certify meat as safe or spoiled**. MQ-137, MQ-135, and MQ-4 are broad, cross-sensitive sensors affected by warm-up, age, airflow, temperature, humidity, other gases, and module differences. The DHT22 measures ambient conditions, not the meat's internal temperature or full storage history. A TCS34725's color readings vary with lighting, distance, and meat type.
+### Live backend configuration
 
-For this short competition demo, use DHT22, MQ-137, and MQ-135; MQ-4 is optional. Treat all gas readings as raw ADC counts, not ppm. A food-safe temperature probe and controlled validation would be stronger research tools but still would not make this a certified food-safety device.
+Set Cloudflare Pages environment secrets:
+
+- `DEMO_TOKEN` — a long random token used by the demo UI and ESP32.
+- At least one of `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`.
+
+Configure the deployed app's **Backend URL** and enter the demo token in the page. For a same-origin Cloudflare Pages deployment, the endpoint defaults to `/api/analyze`. Provider keys stay in the server environment and are never sent to the browser or written into this repo. Restrict access/rate-limit the demo endpoint and rotate the token and keys after the competition. A public shared demo token is not production authentication.
+
+All providers use the same cautious prompt. The endpoint asks models only for an educational explanation and optional visual observations; it overrides any model verdict to `MONITOR ONLY` and confidence `0`. It validates payloads, limits request/photo size, and returns errors visibly. The model names in the backend may need updating if a provider retires them.
+
+## Sensor data
+
+Current ESP32 JSON example:
+
+```json
+{"meat":"Chicken","gas_ppm":null,"mq137_raw":800,"mq135_raw":1200,"mq4_raw":null,"temp_c":4,"humidity":65,"sensor_flag":"MONITOR_ONLY"}
+```
+
+The app accepts the older Uno field `gas_raw` too. Gas values are uncalibrated analog counts, never ppm. Missing optional sensor values can be `null`.
+
+MQ-137, MQ-135, and optional MQ-4 are cross-sensitive experimental sensors; DHT22 measures ambient conditions, not meat-core temperature or storage history. Photo color varies with lighting and meat type. No combination here certifies freshness or safety.
 
 ## Touchscreen hardware
 
-- ESP32-2432S028R CYD (2.8-inch ILI9341 TFT with XPT2046 resistive touch; confirm board revision)
-- ADS1115 I2C ADC
-- DHT22
-- MQ-137 and MQ-135 modules with analog outputs
-- Optional MQ-4 module
-- Regulated supply appropriate for gas-sensor heater current
+The touchscreen firmware targets the ESP32-2432S028R CYD with an ADS1115, DHT22, MQ-137, and MQ-135. The ADS1115 readings and CYD pinout need to be verified against exact module/board revisions. ESP32 pins are not 5V tolerant; condition sensor outputs to remain within the ADS1115 supply/input range. Gas-sensor heaters may need a separate regulated supply with common ground.
 
-**Electrical safety:** ESP32 GPIO is not 5V tolerant. Verify sensor-module analog-output levels and condition them before the ADS1115; its inputs must remain within its supply range. Gas-sensor heaters may draw substantial current; use a suitable supply and common ground. Verify all pin assignments against the exact CYD revision.
+See [touchscreen firmware](firmware/esp32_cyd_touch_monitor/esp32_cyd_touch_monitor.ino), [API contract](docs/touchscreen-ai-api-contract.md), and [competition demo guide](docs/competition-demo.md). Keep local `config.h` out of Git.
 
-### Pin plan (verify board revision)
+## Circuit diagram
 
-| Signal | Connection |
-| --- | --- |
-| I2C SDA/SCL | CYD GPIO22/GPIO27 to ADS1115 SDA/SCL |
-| ADS1115 A0 | MQ-137 analog output through suitable voltage conditioning |
-| ADS1115 A1 | MQ-135 analog output through suitable voltage conditioning |
-| ADS1115 A2 | Optional MQ-4 analog output through suitable voltage conditioning |
-| DHT22 DATA | GPIO32 in example firmware; confirm it is exposed/free on your board |
-| CYD touch | Integrated XPT2046; common variant uses CS GPIO33 |
+- [Illustrative ESP32 touchscreen sensor diagram](docs/cyd-touchscreen-diagram.svg) — generic DevKit-style pin header, **diagram-only and not the exact CYD pinout**. Verify accessible pins before wiring.
+- [Cirkit AI touchscreen prompt](docs/cirkit-ai-touchscreen-prompt.md)
+- [Original Uno circuit prompt](docs/cirkit-ai-prompt.md)
 
-## Firmware and API
+## Legacy Uno firmware
 
-Touchscreen firmware: [`firmware/esp32_cyd_touch_monitor/esp32_cyd_touch_monitor.ino`](firmware/esp32_cyd_touch_monitor/esp32_cyd_touch_monitor.ino). It requires Espressif ESP32 Arduino support, ArduinoJson 7, TFT_eSPI configured for CYD, XPT2046_Touchscreen, Adafruit ADS1X15, DHT sensor library, and Adafruit Unified Sensor.
-
-1. Install the libraries and configure TFT_eSPI for the exact CYD board.
-2. Verify the pin plan, DHT22 GPIO, touch orientation, and touch calibration values.
-3. Copy `firmware/esp32_cyd_touch_monitor/config.example.h` to `config.h`; fill in Wi-Fi, backend URL, a demo bearer token, and the trusted TLS CA. Never commit `config.h`.
-4. Deploy the repository to Cloudflare Pages. The endpoint is [`functions/api/analyze.js`](functions/api/analyze.js).
-5. In Cloudflare Pages settings, add secret `DEMO_TOKEN` (same value as device config) and at least one provider secret: `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`. Gemini is sufficient for a one-provider demo; configure only the provider you will show.
-6. Build/upload the sketch, choose meat and provider on the touchscreen, then tap **ANALYZE SENSOR DATA**.
-
-The API contract is documented in [`docs/touchscreen-ai-api-contract.md`](docs/touchscreen-ai-api-contract.md). The endpoint validates input, limits request size, uses HTTPS to call the selected provider, and always returns verdict `MONITOR ONLY` with confidence `0`. It requires an authorized demo token; rotate the token and provider keys after the competition. Never put provider keys in firmware or source control.
-
-The legacy Uno serial-only sketch remains at [`firmware/meat_freshness_monitor/meat_freshness_monitor.ino`](firmware/meat_freshness_monitor/meat_freshness_monitor.ino).
-
-## Digital circuit diagram
-
-Use [`docs/cirkit-ai-touchscreen-prompt.md`](docs/cirkit-ai-touchscreen-prompt.md) in Cirkit AI for the CYD + ADS1115 design. The original Uno prompt remains in [`docs/cirkit-ai-prompt.md`](docs/cirkit-ai-prompt.md). Check generated wiring against actual parts before powering the circuit.
-
-## Sample request and result
-
-The ESP32 sends the selected meat, provider, raw gas counts, and climate values. The response includes a short explanation and practical tip, but the firmware always displays **MONITOR ONLY**. Provider output is untrusted and must not be used as a food-safety decision.
-
-## Security and practical notes
-
-- Keep Wi-Fi credentials, demo token, TLS configuration, and provider keys out of GitHub.
-- The backend bearer token is a demo access control, not a substitute for production authentication or rate limiting. Use a unique random token and rotate after the event.
-- Firmware verifies HTTPS using a configured trusted root CA; do not use insecure TLS.
-- Do not use results to decide whether to eat food. Follow official handling, cooking, and storage guidance.
+The original Uno/Nano serial-only sketch remains at [`firmware/meat_freshness_monitor/meat_freshness_monitor.ino`](firmware/meat_freshness_monitor/meat_freshness_monitor.ino). It is separate from the ESP32 touchscreen build.

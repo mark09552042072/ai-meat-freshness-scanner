@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Smart Meat Monitor Demo</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--card:#131c2e;--card2:#1a2540;--line:#2a3a5c;--text:#f1f5f9;--muted:#9db0cc;--accent:#38bdf8;--good:#34d399;--bad:#f87171}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}main{width:min(100% - 24px,620px);margin:0 auto;padding:18px 0 42px}h1{margin:0 0 4px;color:var(--accent);font-size:1.5rem}h2{margin:0 0 10px;font-size:1rem}p{margin:0 0 8px}.muted,.hint{color:var(--muted);font-size:.86rem}.notice{margin:14px 0;padding:12px;background:#2a1d12;border:1px solid #7c4a1d;border-radius:10px}.card,.result{margin-top:14px;padding:14px;background:var(--card);border:1px solid var(--line);border-radius:12px}label{display:block;margin-top:12px;font-size:.9rem;font-weight:650}label:first-of-type{margin-top:0}input,select,textarea,button{width:100%;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card2);color:var(--text);font:inherit}textarea{min-height:100px;font:.85rem/1.45 ui-monospace,monospace}button{min-height:44px;cursor:pointer;font-weight:700}button.primary{margin-top:14px;background:var(--good);color:#03281c;border:0}button:disabled{opacity:.65;cursor:wait}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.chips button{width:auto;min-height:38px;padding:7px 10px;font-size:.84rem}.result{border-left:5px solid var(--accent)}.result.error{border-left-color:var(--bad)}.result h3{margin:0 0 6px;font-size:1.05rem}.tag{display:inline-block;padding:2px 9px;border-radius:99px;background:#12392e;color:var(--good);font-weight:800;font-size:.85rem}.tip{margin-top:10px;color:var(--muted)}.photo-preview{display:flex;gap:12px;align-items:center;margin-top:10px}.photo-preview img{width:96px;height:96px;object-fit:cover;border:1px solid var(--line);border-radius:8px}.photo-preview button{width:auto}[hidden]{display:none!important}@media(max-width:420px){main{width:min(100% - 20px,620px)}}
+  </style>
+</head>
+<body>
+<main>
+  <h1>🥩 Smart Meat Monitor</h1>
+  <p class="muted">Competition demo · sensor data + Gemini, ChatGPT/OpenAI, Claude, or a comparison run</p>
+  <div class="notice"><strong>Experimental student prototype—not a food-safety test.</strong> Sensor readings and AI responses cannot tell you whether food is safe to eat. Follow official food-handling guidance.</div>
+
+  <section class="card" aria-labelledby="sensor-heading">
+    <h2 id="sensor-heading">1 · Select meat and enter readings</h2>
+    <label for="meat">Meat type</label>
+    <select id="meat"><option>Chicken</option><option>Beef</option><option>Pork</option><option>Fish</option></select>
+    <label for="inputMode">Reading source</label>
+    <select id="inputMode"><option value="sim">Demo sliders</option><option value="json">Paste Arduino JSON</option></select>
+    <div id="simFields">
+      <label for="mq137">MQ-137 raw ADC count</label><input id="mq137" type="number" min="0" max="32767" value="800">
+      <label for="mq135">MQ-135 raw ADC count</label><input id="mq135" type="number" min="0" max="32767" value="1200">
+      <label for="temperature">Temperature (°C)</label><input id="temperature" type="number" min="-40" max="85" step="0.1" value="4">
+      <label for="humidity">Humidity (%)</label><input id="humidity" type="number" min="0" max="100" step="0.1" value="65">
+      <div class="chips" aria-label="Demo examples"><button type="button" data-preset="cold">Cold example</button><button type="button" data-preset="warm">Warm example</button></div>
+    </div>
+    <div id="jsonFields" hidden>
+      <label for="sensorJson">Arduino serial JSON</label>
+      <textarea id="sensorJson" spellcheck="false">{"meat":"Chicken","gas_ppm":null,"mq137_raw":800,"mq135_raw":1200,"mq4_raw":null,"temp_c":4,"humidity":65,"sensor_flag":"MONITOR_ONLY"}</textarea>
+      <p class="hint">Accepts current ESP32 JSON and older Uno JSON (`gas_raw`). Gas values are raw counts, never ppm.</p>
+    </div>
+    <label for="photo">Optional meat photo</label><input id="photo" type="file" accept="image/*" capture="environment">
+    <div id="photoPreview" class="photo-preview" hidden><img id="photoImage" alt="Selected photo preview"><button id="removePhoto" type="button">Remove photo</button></div>
+    <p class="hint">If added, the photo is resized on this device and sent to selected providers through your backend. Don't include people or private information. A photo cannot establish food safety.</p>
+  </section>
+
+  <section class="card" aria-labelledby="ai-heading">
+    <h2 id="ai-heading">2 · Choose AI mode</h2>
+    <label for="provider">Analysis mode</label>
+    <select id="provider"><option value="demo">Demo mode (offline, no AI call)</option><option value="gemini">Google Gemini</option><option value="openai">OpenAI (ChatGPT)</option><option value="claude">Anthropic Claude</option><option value="all">Compare all three (parallel)</option></select>
+    <p class="hint">Live calls require the repository backend to be deployed and configured with provider secrets.</p>
+    <label for="endpoint">Backend URL</label><input id="endpoint" type="url" autocomplete="url" placeholder="https://your-site.pages.dev/api/analyze">
+    <label for="demoToken">Demo access token</label><input id="demoToken" type="password" autocomplete="off" placeholder="Provided by the demo organizer">
+    <p class="hint">The token stays in this page's memory only. Never commit it or show it in a recording.</p>
+    <button class="primary" id="analyze" type="button">Analyze</button>
+  </section>
+  <section id="results" aria-live="polite" aria-label="Analysis results"></section>
+  <p class="muted" style="margin-top:18px">Gas modules are cross-sensitive and uncalibrated. Air temperature is not meat-core temperature. “Consensus” compares model explanations; it is not scientific validation.</p>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const providers = ["gemini", "openai", "claude"];
+const names = { gemini: "Google Gemini", openai: "OpenAI (ChatGPT)", claude: "Anthropic Claude" };
+let photo = null;
+
+function numberOrNull(value, name, min, max) {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) throw new Error(`${name} must be between ${min} and ${max}, or left blank.`);
+  return parsed;
+}
+function readInput() {
+  let raw;
+  if ($("inputMode").value === "json") {
+    try { raw = JSON.parse($("sensorJson").value); } catch { throw new Error("Arduino input is not valid JSON."); }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Arduino input must be a JSON object.");
+  } else {
+    raw = { meat: $("meat").value, mq137_raw: $("mq137").value, mq135_raw: $("mq135").value, temp_c: $("temperature").value, humidity: $("humidity").value };
+  }
+  const legacyRaw = raw.gas_raw ?? raw.gas;
+  const meat = ["Chicken", "Beef", "Pork", "Fish"].includes(raw.meat) ? raw.meat : $("meat").value;
+  return { meat, sensors: {
+    mq137_raw: numberOrNull(raw.mq137_raw, "MQ-137 raw count", 0, 32767),
+    mq135_raw: numberOrNull(raw.mq135_raw ?? legacyRaw, "MQ-135 raw count", 0, 32767),
+    mq4_raw: numberOrNull(raw.mq4_raw, "MQ-4 raw count", 0, 32767), gas_ppm: null,
+    temp_c: numberOrNull(raw.temp_c, "Temperature", -40, 85),
+    humidity: numberOrNull(raw.humidity, "Humidity", 0, 100), sensor_flag: "MONITOR_ONLY"
+  }};
+}
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function showError(message) { $("results").replaceChildren(element("div", "result error", message)); }
+function renderCard(provider, result, failed = false) {
+  const card = element("article", failed ? "result error" : "result");
+  card.append(element("h3", "", provider));
+  if (failed) { card.append(element("p", "", result)); return card; }
+  card.append(element("span", "tag", "MONITOR ONLY"));
+  card.append(element("p", "", result.scientific_reason));
+  if (result.visual_observations) card.append(element("p", "", `Visible observations only: ${result.visual_observations}`));
+  card.append(element("p", "tip", `Practical tip: ${result.zero_waste_tip}`));
+  return card;
+}
+async function preparePhoto(file) {
+  if (file.size > 15 * 1024 * 1024) throw new Error("Choose a photo smaller than 15 MB.");
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const image = await new Promise((resolve, reject) => {
+      const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error("The selected image could not be opened.")); img.src = objectUrl;
+    });
+    const scale = Math.min(1, 1024 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(image.naturalWidth * scale)); canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Photo resizing is unavailable in this browser.");
+    context.fillStyle = "#fff"; context.fillRect(0, 0, canvas.width, canvas.height); context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+    return { mime_type: "image/jpeg", data: dataUrl.split(",")[1], preview: dataUrl };
+  } finally { URL.revokeObjectURL(objectUrl); }
+}
+$("photo").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0]; if (!file) return;
+  try { photo = await preparePhoto(file); $("photoImage").src = photo.preview; $("photoPreview").hidden = false; }
+  catch (error) { photo = null; $("photoPreview").hidden = true; showError(error.message); }
+});
+$("removePhoto").addEventListener("click", () => { photo = null; $("photo").value = ""; $("photoImage").removeAttribute("src"); $("photoPreview").hidden = true; });
+async function ask(provider, input, endpoint, token) {
+  const controller = new AbortController(); const timer = setTimeout(() => controller.abort(), 25000);
+  try {
+    const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+      body: JSON.stringify({ provider, meat: input.meat, sensors: input.sensors, image: photo ? { mime_type: photo.mime_type, data: photo.data } : null }), signal: controller.signal });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) throw new Error(data?.error || `Backend returned HTTP ${response.status}.`);
+    if (!data || typeof data.scientific_reason !== "string" || typeof data.zero_waste_tip !== "string") throw new Error("Backend response is missing expected fields.");
+    return data;
+  } finally { clearTimeout(timer); }
+}
+async function analyze() {
+  const button = $("analyze"); button.disabled = true; const results = $("results"); results.replaceChildren();
+  try {
+    const input = readInput(); const mode = $("provider").value;
+    if (mode === "demo") {
+      results.append(renderCard("Offline demo (no AI called)", {
+        scientific_reason: photo ? "This demonstrates the interface only. No AI examined the photo; sensors and images cannot determine food safety." : "This demonstrates the interface only. Sensor readings are experimental and cannot determine freshness or food safety.",
+        visual_observations: photo ? "No AI vision analysis was performed in offline demo mode." : "",
+        zero_waste_tip: "Keep raw meat properly refrigerated and follow official storage and cooking guidance."
+      })); return;
+    }
+    const endpoint = $("endpoint").value.trim() || `${location.origin}/api/analyze`;
+    const parsedEndpoint = new URL(endpoint);
+    if (parsedEndpoint.protocol !== "https:" && parsedEndpoint.hostname !== "localhost") throw new Error("Live analysis requires HTTPS (localhost is allowed for development).");
+    const token = $("demoToken").value.trim(); if (!token) throw new Error("Enter the demo access token to call the backend.");
+    const selected = mode === "all" ? providers : [mode];
+    results.append(element("p", "muted", `Requesting ${selected.map((p) => names[p]).join(", ")}…`));
+    const responses = await Promise.all(selected.map(async (provider) => {
+      try { return { provider, data: await ask(provider, input, parsedEndpoint.href, token) }; }
+      catch (error) { return { provider, error: error.name === "AbortError" ? "Request timed out." : error.message }; }
+    }));
+    results.replaceChildren();
+    if (mode === "all") {
+      const succeeded = responses.filter((r) => r.data);
+      results.append(renderCard("Provider comparison", { scientific_reason: succeeded.length > 1
+        ? `${succeeded.length} model explanations returned. Compare their uncertainty; agreement does not validate the readings.`
+        : succeeded.length === 1 ? "Only one provider returned a response, so this is not a consensus." : "No provider returned a response.",
+        zero_waste_tip: "Treat outputs as informational only and follow official food-safety guidance." }));
+    }
+    for (const response of responses) results.append(response.data ? renderCard(names[response.provider], response.data) : renderCard(names[response.provider], response.error, true));
+  } catch (error) { showError(error.message); }
+  finally { button.disabled = false; }
+}
+$("inputMode").addEventListener("change", () => { const json = $("inputMode").value === "json"; $("simFields").hidden = json; $("jsonFields").hidden = !json; });
+document.querySelectorAll("[data-preset]").forEach((button) => button.addEventListener("click", () => {
+  const values = button.dataset.preset === "cold" ? ["650", "950", "3.5", "60"] : ["1400", "2100", "18", "78"];
+  ["mq137", "mq135", "temperature", "humidity"].forEach((id, i) => { $(id).value = values[i]; });
+}));
+$("analyze").addEventListener("click", analyze);
+</script>
+</body>
+</html>

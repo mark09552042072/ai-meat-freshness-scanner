@@ -1,0 +1,9 @@
+# Local device and deployment secrets
+firmware/esp32_cyd_touch_monitor/config.h
+.dev.vars
+.env
+.env.*
+!.env.example
+
+# Cloudflare Pages local state
+.wrangler/
