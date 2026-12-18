@@ -56,7 +56,8 @@ async function callProvider(provider, prompt, env, signal, image) {
     if (!env.GEMINI_API_KEY) throw new Error("Gemini provider is not configured.");
     const parts = [{ text: prompt }];
     if (image) parts.push({ inlineData: { mimeType: image.mime_type, data: image.data } });
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+    const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
     response = await fetch(url, {
       method: "POST", signal,
       headers: { "Content-Type": "application/json" },
@@ -74,7 +75,7 @@ async function callProvider(provider, prompt, env, signal, image) {
     response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST", signal,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.OPENAI_API_KEY}` },
-      body: JSON.stringify({ model: "gpt-4o-mini", instructions: system, input: [{ role: "user", content }] })
+      body: JSON.stringify({ model: env.OPENAI_MODEL || "gpt-4o-mini", instructions: system, input: [{ role: "user", content }] })
     });
     extractText = (data) => {
       if (typeof data.output_text === "string") return data.output_text;
@@ -88,7 +89,7 @@ async function callProvider(provider, prompt, env, signal, image) {
     response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", signal,
       headers: { "Content-Type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: "claude-3-5-haiku-latest", max_tokens: 400, system, messages: [{ role: "user", content }] })
+      body: JSON.stringify({ model: env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest", max_tokens: 400, system, messages: [{ role: "user", content }] })
     });
     extractText = (data) => data.content?.find((part) => part.type === "text")?.text;
   }
@@ -100,7 +101,7 @@ async function callProvider(provider, prompt, env, signal, image) {
   }
   const text = extractText(data);
   if (typeof text !== "string") throw new Error("The AI provider returned no text.");
-  const clean = text.trim().replace(/^```(?:json)?\\s*/i, "").replace(/\\s*```$/, "");
+  const clean = text.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   let parsed;
   try { parsed = JSON.parse(clean); }
   catch { throw new Error("The AI provider returned invalid JSON."); }
