@@ -1,83 +1,69 @@
 # Multi-AI Meat Freshness Monitor
 
-A mobile-friendly prototype that combines sensor telemetry with a touchscreen interface and Gemini, OpenAI, or Anthropic Claude analysis through a backend API.
+A competition prototype for exploring meat-monitoring sensor data with a touchscreen and a selectable AI provider. Deliverables: source repository, digital circuit diagram, and a short live demo.
 
 > **Safety notice:** This is an experimental monitoring demo, not a food-safety instrument. It cannot determine whether meat is safe to eat. Do not consume or discard food based solely on a sensor reading or AI response; follow established food-safety guidance.
 
-## Are these sensors enough?
+## Competition demo overview
 
-**No sensor combination listed here is enough to certify meat as safe or spoiled.** MQ-137, MQ-135, and MQ-4 are broad, cross-sensitive gas sensors. Their analog outputs are affected by warm-up, age, airflow, temperature, humidity, module differences, and other gases. They need calibration against known conditions, and even calibrated readings are not a validated food-safety test. A DHT22 or BME280 measures air conditions, not necessarily the meat's internal temperature or its time-temperature history. A TCS34725 measures reflected color, which varies with lighting, distance, surface moisture, and meat type.
+The ESP32 touchscreen lets the presenter choose Chicken, Beef, Pork, or Fish and select Gemini, OpenAI, or Claude. It reads the sensors, sends their values over HTTPS to a small serverless endpoint, and displays the model's explanation. The endpoint keeps provider API keys server-side. The UI always labels the result **MONITOR ONLY**; the AI is not asked to certify food as safe or spoiled.
 
-For an exploratory prototype, start with a DHT22 plus MQ-137 and MQ-135; that supports trend logging, not an eating decision. Treat MQ-4 and TCS34725 as optional experiments. A food-safe temperature probe and controlled study can provide stronger evidence but do not make this a certified device.
+A quick presentation checklist and 60-second run-through are in [`docs/competition-demo.md`](docs/competition-demo.md).
 
-## How the system works
+## Sensor choice and limitations
 
-1. **ESP32 CYD touchscreen** lets the user choose Chicken, Beef, Pork, or Fish and cycle between Gemini, OpenAI, and Claude.
-2. **Sensors** are sampled locally; gas values are raw ADS1115 counts and climate values come from the DHT22.
-3. **Wi-Fi** sends selected meat, provider, and sensor values over verified HTTPS to a backend endpoint.
-4. **Backend** stores provider secrets, validates input and invokes the chosen AI model.
-5. **Touchscreen** displays the response with a monitoring-only warning.
+These sensors are enough for a demonstrator that logs experimental signals, **not enough to certify meat as safe or spoiled**. MQ-137, MQ-135, and MQ-4 are broad, cross-sensitive sensors affected by warm-up, age, airflow, temperature, humidity, other gases, and module differences. The DHT22 measures ambient conditions, not the meat's internal temperature or full storage history. A TCS34725's color readings vary with lighting, distance, and meat type.
 
-The previous Uno firmware remains available for serial-only testing. The touchscreen firmware targets a CYD ESP32-2432S028R and is separate; it is not a drop-in Uno sketch.
+For this short competition demo, use DHT22, MQ-137, and MQ-135; MQ-4 is optional. Treat all gas readings as raw ADC counts, not ppm. A food-safe temperature probe and controlled validation would be stronger research tools but still would not make this a certified food-safety device.
 
-## Touchscreen build (recommended next hardware)
+## Touchscreen hardware
 
-### Parts
-
-- ESP32-2432S028R CYD (2.8-inch ILI9341 display with XPT2046 resistive touch; confirm exact revision)
-- ADS1115 I2C ADC module
+- ESP32-2432S028R CYD (2.8-inch ILI9341 TFT with XPT2046 resistive touch; confirm board revision)
+- ADS1115 I2C ADC
 - DHT22
-- MQ-137 and MQ-135 analog-output modules
-- Optional MQ-4 analog-output module
-- Regulated supply sized for the gas sensor module heater current
+- MQ-137 and MQ-135 modules with analog outputs
+- Optional MQ-4 module
+- Regulated supply appropriate for gas-sensor heater current
 
-### Important electrical cautions
+**Electrical safety:** ESP32 GPIO is not 5V tolerant. Verify sensor-module analog-output levels and condition them before the ADS1115; its inputs must remain within its supply range. Gas-sensor heaters may draw substantial current; use a suitable supply and common ground. Verify all pin assignments against the exact CYD revision.
 
-ESP32 GPIO is **not 5V tolerant**. Verify gas module analog-output range and use a divider/signal conditioning before the ADS1115 if needed. The ADS1115 must not be exposed to input voltages above its supply. Give gas heaters an appropriately rated supply and tie grounds together. Check the CYD revision's exposed pins and avoid pins used by the TFT, touch controller, flash, or boot functions.
-
-### Pin plan (verify with the exact CYD revision)
+### Pin plan (verify board revision)
 
 | Signal | Connection |
 | --- | --- |
-| CYD I2C SDA/SCL | GPIO22/GPIO27 (OLED is not used in this build) |
+| I2C SDA/SCL | CYD GPIO22/GPIO27 to ADS1115 SDA/SCL |
 | ADS1115 A0 | MQ-137 analog output through suitable voltage conditioning |
 | ADS1115 A1 | MQ-135 analog output through suitable voltage conditioning |
 | ADS1115 A2 | Optional MQ-4 analog output through suitable voltage conditioning |
-| DHT22 DATA | An exposed free GPIO; set `DHT_PIN` in the sketch (do not use GPIO22 if it is SDA) |
-| CYD touch controller | XPT2046 CS GPIO33 on the common variant; display/touch pins vary by board |
+| DHT22 DATA | GPIO32 in example firmware; confirm it is exposed/free on your board |
+| CYD touch | Integrated XPT2046; common variant uses CS GPIO33 |
 
-### Firmware setup
+## Firmware and API
 
-The CYD sketch is [`firmware/esp32_cyd_touch_monitor/esp32_cyd_touch_monitor.ino`](firmware/esp32_cyd_touch_monitor/esp32_cyd_touch_monitor.ino). The sketch requires ArduinoJson 7, TFT_eSPI (configured for your CYD), XPT2046_Touchscreen, Adafruit ADS1X15, DHT sensor library, and Adafruit Unified Sensor.
+Touchscreen firmware: [`firmware/esp32_cyd_touch_monitor/esp32_cyd_touch_monitor.ino`](firmware/esp32_cyd_touch_monitor/esp32_cyd_touch_monitor.ino). It requires Espressif ESP32 Arduino support, ArduinoJson 7, TFT_eSPI configured for CYD, XPT2046_Touchscreen, Adafruit ADS1X15, DHT sensor library, and Adafruit Unified Sensor.
 
-1. Install Espressif's ESP32 Arduino board package and the libraries above.
-2. Verify and set the pin constants for your exact board. The example currently needs `DHT_PIN` changed to a free GPIO because GPIO22 is also the default I2C SDA.
-3. Configure TFT_eSPI for the CYD's ILI9341 pinout, if not already configured.
-4. Copy `config.example.h` to `config.h`; enter Wi-Fi credentials, your HTTPS backend URL, and the trusted CA certificate. Keep `config.h` out of source control.
-5. Calibrate touch min/max values in the sketch for the display rotation.
-6. Upload the sketch. Select a meat type and AI provider on the display, then tap **ANALYZE SENSOR DATA**.
+1. Install the libraries and configure TFT_eSPI for the exact CYD board.
+2. Verify the pin plan, DHT22 GPIO, touch orientation, and touch calibration values.
+3. Copy `firmware/esp32_cyd_touch_monitor/config.example.h` to `config.h`; fill in Wi-Fi, backend URL, a demo bearer token, and the trusted TLS CA. Never commit `config.h`.
+4. Deploy the repository to Cloudflare Pages. The endpoint is [`functions/api/analyze.js`](functions/api/analyze.js).
+5. In Cloudflare Pages settings, add secret `DEMO_TOKEN` (same value as device config) and at least one provider secret: `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`. Gemini is sufficient for a one-provider demo; configure only the provider you will show.
+6. Build/upload the sketch, choose meat and provider on the touchscreen, then tap **ANALYZE SENSOR DATA**.
 
-The client sends a POST request as specified in [`docs/touchscreen-ai-api-contract.md`](docs/touchscreen-ai-api-contract.md). A compatible backend must be deployed and reachable before AI analysis can work. Do not embed Gemini/OpenAI/Claude API keys in the ESP32 firmware.
+The API contract is documented in [`docs/touchscreen-ai-api-contract.md`](docs/touchscreen-ai-api-contract.md). The endpoint validates input, limits request size, uses HTTPS to call the selected provider, and always returns verdict `MONITOR ONLY` with confidence `0`. It requires an authorized demo token; rotate the token and provider keys after the competition. Never put provider keys in firmware or source control.
 
-## Original Uno serial firmware
+The legacy Uno serial-only sketch remains at [`firmware/meat_freshness_monitor/meat_freshness_monitor.ino`](firmware/meat_freshness_monitor/meat_freshness_monitor.ino).
 
-The earlier Uno/Nano sketch remains at [`firmware/meat_freshness_monitor/meat_freshness_monitor.ino`](firmware/meat_freshness_monitor/meat_freshness_monitor.ino). It supports the OLED and sensor options described in that sketch, but not the CYD touch UI or Wi-Fi API calls.
+## Digital circuit diagram
 
-## Cirkit AI diagram
+Use [`docs/cirkit-ai-touchscreen-prompt.md`](docs/cirkit-ai-touchscreen-prompt.md) in Cirkit AI for the CYD + ADS1115 design. The original Uno prompt remains in [`docs/cirkit-ai-prompt.md`](docs/cirkit-ai-prompt.md). Check generated wiring against actual parts before powering the circuit.
 
-Use [`docs/cirkit-ai-prompt.md`](docs/cirkit-ai-prompt.md) for the Uno circuit. The CYD/ADS1115 build has a separate prompt in [`docs/cirkit-ai-touchscreen-prompt.md`](docs/cirkit-ai-touchscreen-prompt.md). Verify generated wiring against your exact hardware revision before powering it.
+## Sample request and result
 
-## Sensor limitations
+The ESP32 sends the selected meat, provider, raw gas counts, and climate values. The response includes a short explanation and practical tip, but the firmware always displays **MONITOR ONLY**. Provider output is untrusted and must not be used as a food-safety decision.
 
-- MQ-137 is commonly marketed for ammonia response, MQ-135 for broad air-quality gases, and MQ-4 for methane. None is a selective, validated meat-spoilage detector; module versions and cross-sensitivity vary.
-- DHT22/BME280 ambient readings do not establish the meat's internal temperature or its storage history.
-- TCS34725 readings depend on consistent geometry and lighting and cannot independently establish spoilage.
-- Raw gas ADC numbers cannot be compared directly across modules or treated as concentration. Calibration against controlled reference gases is not food-safety validation.
-- Test only with safe, controlled samples, document conditions, compare with an appropriate independent reference method, and do not taste experimental samples.
+## Security and practical notes
 
-## Security notes
-
-- Keep Wi-Fi credentials and provider API keys out of GitHub. Rotate anything accidentally exposed.
-- Use a backend to hold provider credentials, validate input, and enforce rate limits.
-- The ESP32 firmware verifies HTTPS using a configured trusted root CA; do not replace this with an insecure TLS mode.
-- Treat model output as untrusted text and render it safely in any browser interface.
+- Keep Wi-Fi credentials, demo token, TLS configuration, and provider keys out of GitHub.
+- The backend bearer token is a demo access control, not a substitute for production authentication or rate limiting. Use a unique random token and rotate after the event.
+- Firmware verifies HTTPS using a configured trusted root CA; do not use insecure TLS.
+- Do not use results to decide whether to eat food. Follow official handling, cooking, and storage guidance.
