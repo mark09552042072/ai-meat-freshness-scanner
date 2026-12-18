@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+  <title id="title">Illustrative ESP32 touchscreen meat-monitor wiring diagram</title>
+  <desc id="desc">Conceptual wiring diagram showing a generic ESP32 DevKit-style pin header for a CYD touchscreen prototype, ADS1115, DHT22, two gas sensors, optional MQ-4, and separate heater power. This is not the exact CYD pinout.</desc>
+  <defs>
+    <style>
+      text { font-family: Arial, Helvetica, sans-serif; fill: #e5eefb; }
+      .title { font-size: 30px; font-weight: 700; }
+      .sub { font-size: 17px; fill: #a9bad1; }
+      .head { font-size: 20px; font-weight: 700; }
+      .label { font-size: 16px; }
+      .small { font-size: 14px; fill: #b6c4d6; }
+      .tiny { font-size: 12px; fill: #b6c4d6; }
+      .box { fill: #152238; stroke: #39506f; stroke-width: 2; rx: 14; }
+      .esp { fill: #162c47; stroke: #7aa2d8; stroke-width: 3; rx: 18; }
+      .chip { fill: #172f32; stroke: #55b8a3; stroke-width: 2; rx: 12; }
+      .sensor { fill: #30243a; stroke: #b292d7; stroke-width: 2; rx: 12; }
+      .optional { fill: #292a31; stroke: #9aa4b2; stroke-width: 2; stroke-dasharray: 8 6; rx: 12; }
+      .wire-i2c { fill: none; stroke: #55d6c2; stroke-width: 4; }
+      .wire-data { fill: none; stroke: #b89aff; stroke-width: 4; }
+      .wire-analog { fill: none; stroke: #ffbf69; stroke-width: 4; }
+      .wire-power { fill: none; stroke: #ff7373; stroke-width: 4; }
+      .wire-ground { fill: none; stroke: #aeb8c6; stroke-width: 4; }
+      .dot { stroke: #0c1422; stroke-width: 2; }
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#ffbf69"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="1000" fill="#0b1220"/>
+  <text x="54" y="58" class="title">Touchscreen Meat-Monitor Prototype — Illustrative Wiring</text>
+  <text x="54" y="88" class="sub">Generic ESP32 DevKit-style pin header + CYD touchscreen concept • Not the exact ESP32-2432S028R board pinout</text>
+
+  <rect x="50" y="118" width="1500" height="112" rx="14" fill="#3b2027" stroke="#f87171" stroke-width="2"/>
+  <text x="76" y="151" class="head" fill="#ffd0d0">IMPORTANT — DIAGRAM ONLY</text>
+  <text x="76" y="180" class="label">The CYD catalog model may not expose these GPIO terminals. Verify GPIO22, GPIO27, GPIO32 and the ADS connections on your exact board revision before wiring.</text>
+  <text x="76" y="207" class="small">ESP32 pins are not 5V tolerant. Gas-module AO must be conditioned to stay within the ADS1115 supply/input range. Do not treat sensor data as a food-safety decision.</text>
+
+  <!-- ESP32 / touchscreen concept -->
+  <rect x="610" y="280" width="380" height="470" class="esp"/>
+  <text x="800" y="317" class="head" text-anchor="middle">ESP32 + TOUCHSCREEN</text>
+  <text x="800" y="344" class="small" text-anchor="middle">CYD-style user interface concept</text>
+  <rect x="690" y="370" width="220" height="125" rx="12" fill="#102030" stroke="#6582a6" stroke-width="2"/>
+  <rect x="712" y="389" width="176" height="88" rx="5" fill="#173f50" stroke="#55d6c2" stroke-width="2"/>
+  <text x="800" y="425" class="label" text-anchor="middle">Touch UI</text>
+  <text x="800" y="451" class="small" text-anchor="middle">Select meat / provider</text>
+  <text x="800" y="472" class="small" text-anchor="middle">Show AI explanation</text>
+  <text x="642" y="533" class="label">GPIO22 / SDA</text>
+  <text x="642" y="576" class="label">GPIO27 / SCL</text>
+  <text x="642" y="619" class="label">GPIO32 / DHT DATA</text>
+  <text x="642" y="662" class="label">3V3 logic</text>
+  <text x="642" y="705" class="label">GND</text>
+  <circle cx="980" cy="527" r="7" fill="#55d6c2" class="dot"/>
+  <circle cx="980" cy="570" r="7" fill="#55d6c2" class="dot"/>
+  <circle cx="980" cy="613" r="7" fill="#b89aff" class="dot"/>
+  <circle cx="980" cy="656" r="7" fill="#ff7373" class="dot"/>
+  <circle cx="980" cy="699" r="7" fill="#aeb8c6" class="dot"/>
+  <text x="800" y="731" class="tiny" text-anchor="middle">Touch/display wiring is board-specific and intentionally not drawn as external wires.</text>
+
+  <!-- ADS1115 -->
+  <rect x="1120" y="350" width="330" height="300" class="chip"/>
+  <text x="1285" y="386" class="head" text-anchor="middle">ADS1115 ADC</text>
+  <text x="1285" y="412" class="small" text-anchor="middle">I²C address 0x48</text>
+  <text x="1155" y="458" class="label">SDA</text>
+  <text x="1155" y="503" class="label">SCL</text>
+  <text x="1155" y="548" class="label">A0</text>
+  <text x="1155" y="588" class="label">A1</text>
+  <text x="1155" y="628" class="label">A2 (optional)</text>
+  <text x="1396" y="458" class="small">3V3</text>
+  <text x="1396" y="503" class="small">GND</text>
+
+  <!-- I2C -->
+  <path d="M980 527 H1050 V445 H1120" class="wire-i2c"/>
+  <path d="M980 570 H1080 V490 H1120" class="wire-i2c"/>
+  <text x="1022" y="428" class="tiny" fill="#55d6c2">SDA</text>
+  <text x="1060" y="477" class="tiny" fill="#55d6c2">SCL</text>
+  <path d="M1450 452 H1490 V656 H980" class="wire-power"/>
+  <path d="M1450 497 H1510 V699 H980" class="wire-ground"/>
+  <text x="1460" y="442" class="tiny" fill="#ff7373">ADS VDD → 3V3</text>
+  <text x="1460" y="518" class="tiny" fill="#aeb8c6">common GND</text>
+
+  <!-- DHT22 -->
+  <rect x="100" y="356" width="330" height="205" class="sensor"/>
+  <text x="265" y="395" class="head" text-anchor="middle">DHT22 / AM2302</text>
+  <text x="140" y="442" class="label">DATA → GPIO32</text>
+  <text x="140" y="479" class="label">VCC → 3V3*</text>
+  <text x="140" y="516" class="label">GND → common GND</text>
+  <text x="265" y="544" class="tiny" text-anchor="middle">*Follow the breakout's rated supply.</text>
+  <path d="M430 442 H520 V613 H610" class="wire-data"/>
+  <path d="M430 479 H485 V656 H610" class="wire-power"/>
+  <path d="M430 516 H455 V699 H610" class="wire-ground"/>
+  <text x="467" y="432" class="tiny" fill="#b89aff">DATA</text>
+  <text x="452" y="500" class="tiny" fill="#ff7373">VCC</text>
+  <text x="430" y="687" class="tiny" fill="#aeb8c6">GND</text>
+  <rect x="100" y="575" width="330" height="63" rx="10" fill="#222536" stroke="#6b7280"/>
+  <text x="120" y="601" class="small">Bare DHT22: add 10 kΩ pull-up DATA→VCC.</text>
+  <text x="120" y="623" class="small">Skip if the breakout already includes it.</text>
+
+  <!-- Gas sensors -->
+  <rect x="100" y="690" width="340" height="118" class="sensor"/>
+  <text x="270" y="723" class="head" text-anchor="middle">MQ-137 (NH₃ response)</text>
+  <text x="130" y="757" class="label">AO → divider → ADS A0</text>
+  <text x="130" y="785" class="small">VCC / GND per module spec</text>
+  <path d="M440 757 H510 V548 H1120" class="wire-analog" marker-end="url(#arrow)"/>
+
+  <rect x="100" y="830" width="340" height="118" class="sensor"/>
+  <text x="270" y="863" class="head" text-anchor="middle">MQ-135 (broad gas response)</text>
+  <text x="130" y="897" class="label">AO → divider → ADS A1</text>
+  <text x="130" y="925" class="small">VCC / GND per module spec</text>
+  <path d="M440 897 H535 V588 H1120" class="wire-analog" marker-end="url(#arrow)"/>
+
+  <rect x="1120" y="700" width="330" height="118" class="optional"/>
+  <text x="1285" y="733" class="head" text-anchor="middle">Optional MQ-4</text>
+  <text x="1155" y="770" class="label">AO → divider → ADS A2</text>
+  <text x="1155" y="797" class="small">Methane-sensitive; optional experiment</text>
+  <path d="M1120 770 H1060 V628 H1120" class="wire-analog" marker-end="url(#arrow)"/>
+
+  <!-- power note and legend -->
+  <rect x="500" y="800" width="560" height="145" rx="14" fill="#202c3c" stroke="#60738b" stroke-width="2"/>
+  <text x="526" y="833" class="head">POWER + SIGNAL NOTES</text>
+  <text x="526" y="862" class="small">Gas-sensor heaters may need a separate regulated supply.</text>
+  <text x="526" y="886" class="small">Tie supply ground to ESP32/ADS GND; size dividers for max AO.</text>
+  <text x="526" y="910" class="small">Raw counts only — never label these readings “ppm”.</text>
+  <text x="526" y="934" class="small">AI output is informational; this is not a food-safety test.</text>
+
+  <rect x="1130" y="850" width="370" height="98" rx="12" fill="#152238" stroke="#39506f"/>
+  <text x="1150" y="876" class="small">Wire legend</text>
+  <line x1="1150" y1="897" x2="1190" y2="897" class="wire-i2c"/><text x="1200" y="902" class="tiny">I²C</text>
+  <line x1="1260" y1="897" x2="1300" y2="897" class="wire-data"/><text x="1310" y="902" class="tiny">data</text>
+  <line x1="1370" y1="897" x2="1410" y2="897" class="wire-analog"/><text x="1420" y="902" class="tiny">analog</text>
+  <line x1="1150" y1="927" x2="1190" y2="927" class="wire-power"/><text x="1200" y="932" class="tiny">power</text>
+  <line x1="1260" y1="927" x2="1300" y2="927" class="wire-ground"/><text x="1310" y="932" class="tiny">ground</text>
+</svg>
